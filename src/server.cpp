@@ -5,9 +5,7 @@
 #include <unistd.h>
 
 bool Server::running() { return _running; }
-void Server::setRunning(bool running) {
-    _running = running;
-}
+void Server::setRunning(bool running) { _running = running; }
 const std::vector<Client>& Server::getClients() const { return _clients; }
 std::vector<Client>&       Server::getClients()       { return _clients; }
 
@@ -30,12 +28,13 @@ Server::Server(int PORT) {
 }
 
 Server::~Server() {
-    close(_serverFD);
     for (auto& c : _clients) {
         if (c.recv.joinable()) c.recv.join();
         close(c.sock);
     }
     if (_sendThread.joinable()) _sendThread.join();
+
+    close(_serverFD);
 }
 
 void Server::createSocket() {
@@ -101,6 +100,16 @@ void Server::startThread() {
     _sendThread = std::thread(sendLoop, this);
 }
 
+void Server::sendAll(std::string msg) {
+    for(auto& client : _clients) {
+        ::send(client.sock, msg.c_str(), msg.size(), 0);
+    }
+}
+
+void Server::send(int sock, std::string msg) {
+    ::send(sock, msg.c_str(), msg.size(), 0);
+}
+
 void sendLoop(Server *s) {
     std::string msg;
     std::cout << "> " << std::flush;
@@ -110,9 +119,7 @@ void sendLoop(Server *s) {
         ss << "[Server] " << msg;
         msg = ss.str();
 
-        for(auto& client : s->getClients()) {
-            send(client.sock, msg.c_str(), msg.size(), 0);
-        }
+        s->sendAll(msg);
         std::cout << "\033[1A\033[2K\r" << msg << std::endl;
         std::cout << "> " << std::flush;
     }
@@ -130,9 +137,7 @@ void recvLoop(Server *s, int sock) {
         buffer[n] = '\0';
 
         std::string msg(buffer);
-        for(auto& client : s->getClients()) {
-            send(client.sock, msg.c_str(), msg.size(), 0);
-        }
+        s->sendAll(msg); 
         std::cout << "\033[2K\r" << buffer << std::endl;
         std::cout << "> " << std::flush;
     }

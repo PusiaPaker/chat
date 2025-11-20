@@ -6,11 +6,11 @@ class enum MessageType {
     Info
 };
 
-struct PacketContent {
+struct Payload {
     MessageType type;
     const char* content;
     const char* owner;
-}
+};
 
-PacketConent parseBufer(const char*);
-const char*  toBuffer(PacketContent);
+Payload parsePayload(const char*);
+const char*  encodePayload(Payload);

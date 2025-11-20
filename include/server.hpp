@@ -28,6 +28,8 @@ class Server {
 
         void accept();
         void closeSocket(int sock);
+        void sendAll(std::string);
+        void send(int, std::string);
 
     private:
         void createSocket();
